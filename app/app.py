@@ -17,18 +17,22 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from src import config, data_audit as da, prepare as prep, serving
+from src import bundle, config, data_audit as da, prepare as prep, serving
 
 st.set_page_config(page_title="Fashion Outfit Recommender", layout="wide")
 
 
 @st.cache_resource(show_spinner="Loading the trained model...")
 def load_service():
+    """Prefer the portable demo bundle (works from a fresh clone); fall back to the full project data."""
+    if (config.DEMO_BUNDLE_DIR / "meta.json").exists():
+        model, settings, outfit_table, articles, history = bundle.load_bundle(config.DEMO_BUNDLE_DIR)
+        return serving.RecommendationService(model, settings, articles, history, outfit_table), "demo bundle"
     model_path = config.CLEANED_DIR / "final_hybrid.pkl"
     if not model_path.exists():
-        return None
+        return None, None
     with open(model_path, "rb") as handle:
-        bundle = pickle.load(handle)
+        saved = pickle.load(handle)
     prepared = prep.load_prepared()
     test_start = pd.Timestamp(prepared.meta["test_start"])
     history = prepared.cleaned[prepared.cleaned["t_dat"] < test_start]
@@ -37,7 +41,7 @@ def load_service():
     if outfit_path.exists():
         with open(outfit_path, "rb") as handle:
             outfit_table = pickle.load(handle)["table"]
-    return serving.RecommendationService(bundle["model"], bundle["settings"], da.load_articles(), history, outfit_table)
+    return serving.RecommendationService(saved["model"], saved["settings"], da.load_articles(), history, outfit_table), "full project data"
 
 
 def show(table: pd.DataFrame) -> None:
@@ -47,12 +51,12 @@ def show(table: pd.DataFrame) -> None:
     st.table(table)
 
 
-service = load_service()
+service, source = load_service()
 st.title("Fashion Outfit Recommender")
 st.caption("DSA 4060XA individual project. Demonstration on anonymised H&M purchase data; no real customers are shown.")
 
 if service is None:
-    st.error("The trained model was not found. Run notebooks 02, 04 and 05 first, then restart this app.")
+    st.error("No model found. Use the demo_bundle folder from the repository, or run notebooks 02, 04 and 05 and then scripts/export_demo_bundle.py.")
     st.stop()
 
 with st.sidebar:
@@ -69,7 +73,7 @@ tab_customer, tab_look, tab_new, tab_about = st.tabs(
 with tab_customer:
     rng = np.random.default_rng(config.RANDOM_SEED)
     all_ids = service.customers()
-    sample = [all_ids[i] for i in rng.choice(len(all_ids), size=min(200, len(all_ids)), replace=False)]
+    sample = all_ids if len(all_ids) <= 300 else [all_ids[i] for i in rng.choice(len(all_ids), size=200, replace=False)]
     customer = st.selectbox("Choose a customer", sample,
                             format_func=lambda c: f"Customer {c[:8]} ({service.profile(c)['distinct items bought']} items bought)")
     info = service.profile(customer)

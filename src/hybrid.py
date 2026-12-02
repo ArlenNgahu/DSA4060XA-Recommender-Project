@@ -188,8 +188,10 @@ class HybridRecommender:
 
     def __init__(self, params: HybridParams, users: pd.Index, items: pd.Index,
                  category_of_item: np.ndarray, category_names: np.ndarray,
-                 content_neighbours: NeighbourTable, log_lift: np.ndarray):
+                 content_neighbours: NeighbourTable, log_lift: np.ndarray,
+                 product_of_item: Optional[np.ndarray] = None):
         self.params, self.users, self.items = params, users, items
+        self.product_of_item = product_of_item
         self.category_of_item, self.category_names = category_of_item, category_names
         self._content_table, self.log_lift = content_neighbours, log_lift
 

@@ -65,6 +65,15 @@ class ItemKNN:
         self.similarity = table.top_k(k)
         self._similarity_csc: sparse.csc_matrix | None = None
 
+    @classmethod
+    def from_similarity(cls, similarity: sparse.spmatrix, k: int) -> "ItemKNN":
+        """Rebuild a model from an already truncated sparse similarity matrix (used by the demo bundle)."""
+        model = cls.__new__(cls)
+        model.k = k
+        model.similarity = similarity.tocsr()
+        model._similarity_csc = None
+        return model
+
     def score(self, history: sparse.csr_matrix) -> sparse.csr_matrix:
         """Sparse (n_users, n_items) scores for the rows of ``history``."""
         return (history @ self.similarity).tocsr()

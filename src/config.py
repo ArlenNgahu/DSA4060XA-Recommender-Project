@@ -73,3 +73,7 @@ OUTFIT_BASKET_SIZES = (2, 8)          # same-day baskets used to learn which ite
 OUTFIT_SHRINK = (0.0, 5.0, 20.0)      # shrinkage for the basket co-purchase similarity
 OUTFIT_NEIGHBOURS = 200               # neighbours stored per item before filtering to other product types
 OUTFIT_EVAL_PAIRS = 20_000            # (basket, anchor item) pairs sampled for evaluation
+
+# ---- Demo bundle (lets the app run from a fresh clone of the repository) ----------------
+DEMO_BUNDLE_DIR = PROJECT_ROOT / "demo_bundle"
+DEMO_CUSTOMERS = 300          # anonymised customers whose histories are included in the bundle
