@@ -2,12 +2,12 @@
 Project option 18: **Fashion Outfit Recommender** (item-level, outfit-aware hybrid).
 
 ## Status
-- [x] Week 1: problem definition, dataset audit (`notebooks/01_data_understanding.ipynb`)
-- [x] Week 2: cleaning, sparsity, popularity baseline (`notebooks/02_eda_and_baseline.ipynb`)
-- [x] Week 3: personalized model, item-based collaborative filtering (`notebooks/03_personalized_model.ipynb`)
-- [x] Week 4: advanced model, hybrid and final evaluation (`notebooks/04_advanced_model_and_evaluation.ipynb`)
-- [x] Week 5: outfit completion, responsible recommendation (`notebooks/05_outfit_and_responsible_recommendation.ipynb`), prototype (`app/app.py`)
-- [ ] Final report and presentation (see `docs/report_outline.md` and `docs/presentation_outline.md`)
+- Problem definition, dataset audit (`notebooks/01_data_understanding.ipynb`)
+- Cleaning, sparsity, popularity baseline (`notebooks/02_eda_and_baseline.ipynb`)
+- Personalized model, item-based collaborative filtering (`notebooks/03_personalized_model.ipynb`)
+- Advanced model, hybrid and final evaluation (`notebooks/04_advanced_model_and_evaluation.ipynb`)
+- Outfit completion, responsible recommendation (`notebooks/05_outfit_and_responsible_recommendation.ipynb`), prototype (`app/app.py`)
+- Final report and presentation (see `docs/report_outline.md` and `docs/presentation_outline.md`)
 
 ## Dataset
 H&M Personalized Fashion Recommendations (Kaggle competition data).
