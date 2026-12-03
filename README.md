@@ -1,86 +1,87 @@
-# DSA 4060XA Individual Recommender Systems Project
-Project option 18: **Fashion Outfit Recommender** (item-level, outfit-aware hybrid).
+# Fashion Outfit Recommender
 
-## Status
-- Problem definition, dataset audit (`notebooks/01_data_understanding.ipynb`)
-- Cleaning, sparsity, popularity baseline (`notebooks/02_eda_and_baseline.ipynb`)
-- Personalized model, item-based collaborative filtering (`notebooks/03_personalized_model.ipynb`)
-- Advanced model, hybrid and final evaluation (`notebooks/04_advanced_model_and_evaluation.ipynb`)
-- Outfit completion, responsible recommendation (`notebooks/05_outfit_and_responsible_recommendation.ipynb`), prototype (`app/app.py`)
-- Final report and presentation (see `docs/report_outline.md` and `docs/presentation_outline.md`)
+**DSA 4060XA Recommender Systems, individual project (option 18)**
+Arlen Ngahu | Student ID 667855 | United States International University-Africa
 
-## Dataset
-H&M Personalized Fashion Recommendations (Kaggle competition data).
-1. Download the competition files from Kaggle (a Kaggle account and acceptance of the
-   competition rules are required).
-2. Place `transactions_train.csv`, `articles.csv` and `customers.csv` in `data/raw/`.
-   Product photos are optional: if you download them, keep the `images/` folder inside `data/raw/`.
-3. Raw data is git-ignored; do not commit it.
+In this project I built a recommender for H&M fashion purchases. It suggests ten items a customer is likely to buy next, shows which part of my system suggested each item, and suggests items from other product types to go with a chosen item ("Complete the look"). This README is a short guide to my full report, so you can see quickly what I did and where to find it.
 
-Cite the dataset and respect its licence terms in the final report.
+## Start here
 
-## Setup
+| If you want to... | Go to |
+|---|---|
+| **Try the working system** in your browser | **Live app: https://dsa4060xa-recommender-project-y2kchrgfctvzrpfeefeggp.streamlit.app/** |
+| **Read my full explanation** (11 pages) | [`PROJECT_REPORT.pdf`](PROJECT_REPORT.pdf) |
+| **Skim my presentation** | [`PRESENTATION.pptx`](PRESENTATION.pptx) |
+| **See my analysis and results** | The notebooks in [`notebooks/`](notebooks/) (outputs are already saved, so you can read them on GitHub without running anything) |
+| **Run the app on your own PC** | [Option B below](#try-the-app) |
+
+## What I did, in plain words
+
+1. **Problem.** I set out to recommend ten articles that a customer will buy in the next two weeks, and to suggest complementary items for a chosen article.
+2. **Data.** I used the public H&M Kaggle data (31.8 million purchases, 1.36 million customers, 104,547 articles). I merged same-day repeat rows, kept the last 12 months, and split the data by time into training, validation and test. I chose my customers and articles using the training period only, so the future never decides what the model can see. This left 45,078 customers and 11,916 articles.
+3. **What I found in the data.** The matrix is 99.98% empty, a few articles dominate sales, and about 11% of purchases are repeats or another colour of something the customer already bought.
+4. **Baseline.** I started with popularity. I found that popularity over the last three days is 78% more accurate than all-time popularity (NDCG@10 0.0197 against 0.0111), so it became a strong baseline to beat.
+5. **Personalised model.** I built item-item collaborative filtering. It covers far more of the catalogue than popularity (73% against 0.1%) but is less accurate, which is why I did not stop there.
+6. **Advanced model.** I added latent factors (SVD), content similarity and repurchase, and combined all five with a weighted rank fusion that I tuned on validation. Removing repurchase hurts the most.
+7. **Evaluation.** I tested once on the held-out last two weeks, on two tracks (any purchase, and only items never bought before), with bootstrap intervals to check each difference is real.
+8. **Outfits.** I trained a "Complete the look" model on same-day baskets. It finds more of a basket than trending items do, but my product-type outfit re-rank added no reliable gain, and I say so in the report.
+9. **Responsible use.** I measured popularity bias, performance by age group, filter-bubble risk and cold start, and I discuss privacy and manipulation.
+
+## Main results (test set)
+
+| Track | Best simple baseline | My hybrid | Difference (95% interval) |
+|---|---|---|---|
+| All purchases, NDCG@10 | 0.0357 (repurchase + popularity) | **0.0396** | +0.0038 (0.0019 to 0.0059) |
+| Discovery of new items, NDCG@10 | 0.0202 (popularity) | **0.0269** | +0.0067 (0.0045 to 0.0090) |
+
+NDCG@10 rewards putting items the customer actually bought near the top of the ten recommendations. The values look small because customers buy only a few items out of nearly 12,000 in two weeks, so I compare models with each other rather than judging the raw size. The most important limitation is that 58.9% of test purchases are of items outside my item universe, which only content similarity can reach (Section 7.7 of the report).
+
+## Try the app
+
+The app shows, for a chosen customer, their recent purchases, a **Buy it again** shelf and a **Recommended for you** shelf with a reason for every item. It also has **Complete the look**, a **New customer** view and an **About** tab with my results. The data are real anonymised H&M purchases of 300 customers, stored in `demo_bundle/`, so nothing needs to be downloaded.
+
+**Option A: open the link (no installation).** https://dsa4060xa-recommender-project-y2kchrgfctvzrpfeefeggp.streamlit.app/
+If the page says the app is asleep, press the wake-up button and wait a minute.
+
+**Option B: run it on your own PC.** You need Python 3.10 or newer.
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-jupyter notebook notebooks/01_data_understanding.ipynb
+git clone https://github.com/ArlenNgahu/DSA4060XA-Recommender-Project.git
+cd DSA4060XA-Recommender-Project
+pip install -r app/requirements.txt
+streamlit run app/app.py
 ```
-`src/config.py` controls paths and the optional `START_DATE` / `MAX_ROWS` limits for the in-memory working set.
 
-`01_data_understanding.ipynb` has four parts: (A) a streaming audit of the full transactions file,
-(B) article and customer metadata checks, (C) working-set analysis (sparsity, repeats, baskets,
-product-group co-purchase) and (D) export of key numbers to `docs/audit_summary.json`.
-The first run streams the whole file once and caches the result in `data/cleaned/stream_audit.pkl`.
+Your browser opens at http://localhost:8501. You can also use *Code > Download ZIP* on GitHub instead of `git clone`.
 
-## Week 2 workflow
-Run `01_data_understanding.ipynb` first, then `02_eda_and_baseline.ipynb`. Notebook 02 collapses
-same-day repeat purchases, prints a sensitivity table of window / minimum-interaction / sample choices,
-applies the choices set in `src/config.py`, saves `data/cleaned/interactions.parquet`, builds the
-time-based train/validation/test split and evaluates popularity baselines on validation only.
-The test block is not used until Week 4.
+## Where things are
 
-Filtering is leakage-safe: thresholds (distinct items per user, distinct buyers per item) are measured on
-the training period only, so validation and test data never decide which users or items exist. Validation
-and test purchases of items outside that universe are saved as `interactions_cold_items.parquet`.
+| Path | What it contains |
+|---|---|
+| `PROJECT_REPORT.pdf` | My full written report (the best place to understand my decisions) |
+| `PRESENTATION.pptx` | My slides, following the same order as the report |
+| `app/app.py`, `app/requirements.txt` | The Streamlit prototype and its packages |
+| `demo_bundle/` | The small trained-model bundle the app runs from |
+| `notebooks/` | The five notebooks, in order (below) |
+| `src/` | My reusable code: data preparation (`prepare.py`), models (`recommender.py`, `latent.py`, `hybrid.py`, `outfit.py`), metrics (`evaluation.py`), app logic (`serving.py`, `bundle.py`) |
+| `scripts/export_demo_bundle.py` | Creates `demo_bundle/` from my trained model |
+| `docs/` | Saved results (`model_comparison_test.csv`, `final_model_settings.json`), my problem statement and outlines |
+| `images/` | Figures saved by the notebooks |
 
-## Week 3 workflow
-Run `03_personalized_model.ipynb` after notebook 02. It tunes item-item cosine collaborative filtering
-(shrinkage, neighbours, recency weighting) on validation only, compares it with the popularity baselines,
-shows example users with "because you bought X" explanations, and breaks results down by user activity.
+**The notebooks, in the order I wrote them**
 
-## Week 4 workflow
-Run `04_advanced_model_and_evaluation.ipynb` after notebook 03. It first measures what customers buy next
-(repeats, colour variants, new products), tunes five components on validation (popularity, item-item CF,
-latent factors, content similarity, repurchase), fuses them with tuned weights and an optional outfit-affinity
-re-rank, then refits on training plus validation and evaluates once on the test block. Two tracks are
-reported: all purchases, and discovery of items never bought before. It also covers a bootstrap comparison,
-a cold-item slice and example recommendations with reasons, and saves `docs/model_comparison_test.csv`,
-`docs/final_model_settings.json` and `data/cleaned/final_hybrid.pkl` for the Week 5 prototype.
+| Notebook | What it shows | Report section |
+|---|---|---|
+| `01_data_understanding` | Size and quality of the raw data, popularity concentration, baskets | 2 and 3 |
+| `02_eda_and_baseline` | My preparation choices, the filter comparison table, the time split, popularity baselines | 2 to 4 |
+| `03_personalized_model` | Item-item collaborative filtering and how it differs from popularity | 5 |
+| `04_advanced_model_and_evaluation` | SVD, content, repurchase, the hybrid, test results and significance tests | 6 and 7 |
+| `05_outfit_and_responsible_recommendation` | Complete the look, popularity bias, fairness, filter bubbles, cold start | 7.6 and 9 |
 
-The notebook numbering differs slightly from the brief's suggested layout: notebooks 04 (advanced model and
-evaluation) here cover the brief's 05 and 06.
+## Re-running everything (optional)
 
-## Week 5 workflow
-1. Re-run `04_advanced_model_and_evaluation.ipynb` (it saves `data/cleaned/final_hybrid.pkl` and the settings).
-2. Run `05_outfit_and_responsible_recommendation.ipynb` (outfit completion, collapse of colour variants,
-   popularity bias, fairness by age group, filter bubbles, cold start; saves `data/cleaned/outfit_model.pkl`
-   and `docs/responsible_and_outfit_metrics.csv`).
-3. Start the prototype from the project root: `streamlit run app/app.py`.
-4. Write the report and presentation using `docs/report_outline.md` and `docs/presentation_outline.md`.
-
-## Structure
-```
-data/raw, data/cleaned   inputs and prepared data
-notebooks/               one notebook per pipeline stage
-src/                     config.py, data_audit.py (Week 1), prepare.py (leakage-safe filtering, split,
-                         matrices, popularity baseline), recommender.py (item-item CF), latent.py (PureSVD),
-                         hybrid.py (content features, repurchase, outfit affinity, rank fusion), outfit.py (complete the look),
-                         serving.py (shelves with reasons for the app),
-                         evaluation.py (ranking and beyond-accuracy metrics, bootstrap)
-docs/                    problem statement and modelling plan
-images/                  figures used in the report
-app/                     Streamlit prototype (app.py)
-```
+The notebooks already contain their outputs, so you do not need to re-run them. To reproduce them from scratch, download the data from the Kaggle competition "H&M Personalized Fashion Recommendations" (this needs a Kaggle account and accepting the competition rules), place `transactions_train.csv`, `articles.csv` and `customers.csv` in `data/raw/`, run `pip install -r requirements.txt`, then run notebooks 01 to 05 in order. The full run takes a while because the transaction file is 3.5 GB. Finally, `python scripts/export_demo_bundle.py` rebuilds the demo bundle.
 
 ## Acknowledgements
-Dataset: H&M Group via Kaggle. Libraries: pandas, NumPy, SciPy, matplotlib, seaborn.
+
+The data come from H&M Group through Kaggle. I used pandas, NumPy, SciPy, scikit-learn, matplotlib, seaborn and Streamlit. I developed the code, notebooks and report with the help of Claude (Anthropic) as a coding and writing assistant, and every result in the report comes from running my code on the dataset.
